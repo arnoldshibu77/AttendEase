@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Smart Attendance Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .report-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-weight: 600;
+            color: #718096;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 30px;
+        }
+        .report-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .date-range-selector {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .date-range-selector input {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+        }
+    </style>
+    <style>
+        /* Reports Page - Mobile Responsive Styles */
+/* Add this to a <style> tag in your reports.html head section, after the main styles.css link */
+
+.report-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #e2e8f0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+}
+
+.report-tabs::-webkit-scrollbar {
+    height: 4px;
+}
+
+.report-tabs::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.report-tabs::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.tab-btn {
+    padding: 12px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+    font-weight: 600;
+    color: #718096;
+    transition: all 0.3s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 15px;
+}
+
+.tab-btn.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+}
+
+.tab-btn:hover {
+    background: #f7fafc;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin-bottom: 30px;
+}
+
+.report-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.date-range-selector {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+.date-range-selector label {
+    color: #2d3748;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.date-range-selector input,
+.date-range-selector select {
+    padding: 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    flex: 1;
+    min-width: 120px;
+    font-size: 14px;
+}
+
+/* Table Wrapper for Horizontal Scroll */
+.table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -20px;
+    padding: 0 20px;
+}
+
+/* ============================================
+   TABLET RESPONSIVE (768px - 1024px)
+   ============================================ */
+@media (max-width: 1024px) {
+    .chart-container {
+        height: 280px;
+    }
+    
+    .date-range-selector {
+        gap: 10px;
+    }
+    
+    .tab-btn {
+        padding: 10px 18px;
+        font-size: 14px;
+    }
+}
+
+/* ============================================
+   MOBILE RESPONSIVE (Less than 768px)
+   ============================================ */
+@media (max-width: 768px) {
+    /* Tabs */
+    .report-tabs {
+        gap: 5px;
+        margin: 0 -20px 20px -20px;
+        padding: 0 20px;
+    }
+    
+    .tab-btn {
+        padding: 10px 15px;
+        font-size: 13px;
+    }
+    
+    /* Charts */
+    .chart-container {
+        height: 250px;
+        margin-bottom: 20px;
+    }
+    
+    /* Report Cards */
+    .report-card {
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    
+    .report-card h2,
+    .report-card h3 {
+        font-size: 18px;
+        margin-bottom: 12px;
+    }
+    
+    .report-card p {
+        font-size: 14px;
+        margin-bottom: 8px;
+    }
+    
+    /* Date Range Selector */
+    .date-range-selector {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+    
+    .date-range-selector label {
+        margin-bottom: -8px;
+        font-size: 14px;
+    }
+    
+    .date-range-selector input,
+    .date-range-selector select {
+        width: 100%;
+        min-width: unset;
+        padding: 12px;
+        font-size: 16px; /* Prevents zoom on iOS */
+    }
+    
+    .date-range-selector .btn {
+        width: 100%;
+        padding: 12px;
+        font-size: 15px;
+    }
+    
+    /* Tables */
+    .table-wrapper {
+        margin: 0 -15px;
+        padding: 0 15px;
+    }
+    
+    .table {
+        font-size: 12px;
+        min-width: 100%;
+    }
+    
+    .table th,
+    .table td {
+        padding: 8px 6px;
+        white-space: nowrap;
+    }
+    
+    .table th {
+        font-size: 11px;
+        text-transform: uppercase;
+    }
+    
+    /* Hide less important columns on very small screens */
+    .table .hide-mobile {
+        display: none;
+    }
+    
+    /* Status badges */
+    .status {
+        font-size: 10px;
+        padding: 3px 6px;
+    }
+    
+    .percentage {
+        font-size: 14px;
+    }
+}
+
+/* ============================================
+   EXTRA SMALL MOBILE (Less than 480px)
+   ============================================ */
+@media (max-width: 480px) {
+    .tab-btn {
+        padding: 8px 12px;
+        font-size: 12px;
+    }
+    
+    .chart-container {
+        height: 220px;
+    }
+    
+    .report-card {
+        padding: 12px;
+    }
+    
+    .report-card h2,
+    .report-card h3 {
+        font-size: 16px;
+    }
+    
+    .report-card p {
+        font-size: 13px;
+    }
+    
+    .table {
+        font-size: 11px;
+    }
+    
+    .table th,
+    .table td {
+        padding: 6px 4px;
+    }
+    
+    /* Make date inputs more touch-friendly */
+    .date-range-selector input,
+    .date-range-selector select {
+        padding: 14px;
+        font-size: 16px;
+    }
+    
+    /* Simplify status display */
+    .percentage {
+        font-size: 13px;
+    }
+}
+
+/* ============================================
+   LANDSCAPE MODE FIXES
+   ============================================ */
+@media (max-height: 600px) and (orientation: landscape) {
+    .chart-container {
+        height: 200px;
+    }
+    
+    .report-card {
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+}
+
+/* ============================================
+   SPECIFIC FIXES FOR EACH TAB
+   ============================================ */
+
+/* Overview Tab */
+#overview-tab .table {
+    min-width: 600px;
+}
+
+@media (max-width: 768px) {
+    #overview-tab h2 {
+        font-size: 18px;
+        margin-bottom: 15px;
+    }
+}
+
+/* Daily Report Tab */
+@media (max-width: 768px) {
+    #daily-tab .table {
+        min-width: 100%;
+    }
+}
+
+/* Weekly Report Tab */
+@media (max-width: 768px) {
+    #weekly-tab .date-range-selector {
+        margin-bottom: 15px;
+    }
+}
+
+/* Monthly Report Tab */
+@media (max-width: 768px) {
+    #monthly-tab .date-range-selector {
+        flex-direction: column;
+    }
+    
+    #monthly-tab select {
+        width: 100%;
+    }
+}
+
+/* Custom Range Tab */
+@media (max-width: 768px) {
+    #custom-tab .date-range-selector {
+        gap: 10px;
+    }
+    
+    #custom-tab .date-range-selector label {
+        font-size: 13px;
+    }
+}
+
+/* ============================================
+   UTILITY CLASSES FOR MOBILE
+   ============================================ */
+
+/* Show only on mobile */
+.mobile-only {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .mobile-only {
+        display: block;
+    }
+    
+    .desktop-only {
+        display: none;
+    }
+}
+
+/* Horizontal scroll indicator */
+.scroll-indicator {
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+    margin-top: 10px;
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .scroll-indicator {
+        display: block;
+    }
+}
+
+/* Touch-friendly tap targets */
+@media (max-width: 768px) {
+    button,
+    a,
+    .clickable {
+        min-height: 44px;
+        min-width: 44px;
+    }
+}
+
+/* Improve form readability on mobile */
+@media (max-width: 768px) {
+    input[type="date"],
+    input[type="text"],
+    input[type="number"],
+    select {
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+    }
+}
+
+/* Loading state for mobile */
+.loading-mobile {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: #999;
+}
+
+@media (max-width: 768px) {
+    .loading-mobile {
+        display: block;
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+           <img style="width:200px;height:70px" src="logo1.png" alt="AttendEase Logo" />
+        </div>
+        <nav>
+            <a href="dashboard.php">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="subjects.html">
+                <span>📖</span> Subjects
+            </a>
+            <a href="timetable.html">
+                <span>📅</span> Timetable
+            </a>
+            <a href="mark-attendance.html">
+                <span>✅</span> Mark Attendance
+            </a>
+            <a href="reports.html" class="active">
+                <span>📈</span> Reports
+            </a>
+             <a href="semester.html">
+                <span>🔄</span> Semester
+             </a>
+            <a href="#" onclick="logout()">
+                <span>🚪</span> Logout
+            </a>
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <header>
+            <h1>Reports & Analytics</h1>
+        </header>
+        
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <div class="card">
+            <div class="card-body">
+                <div class="report-tabs">
+                    <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+                    <button class="tab-btn" onclick="switchTab('daily')">Daily Report</button>
+                    <button class="tab-btn" onclick="switchTab('weekly')">Weekly Summary</button>
+                    <button class="tab-btn" onclick="switchTab('monthly')">Monthly Summary</button>
+                    <button class="tab-btn" onclick="switchTab('custom')">Custom Range</button>
+                </div>
+                
+                <!-- Overview Tab -->
+                <div id="overview-tab" class="tab-content active">
+                    <h2 style="margin-bottom: 20px;">Subject-wise Performance</h2>
+                    <div class="chart-container">
+                        <canvas id="subjectChart"></canvas>
+                    </div>
+                    
+                    <div id="subjectReportTable"></div>
+                </div>
+                
+                <!-- Daily Report Tab -->
+                <div id="daily-tab" class="tab-content">
+                    <div class="date-range-selector">
+                        <label>Select Date:</label>
+                        <input type="date" id="dailyDate">
+                        <button class="btn" onclick="loadDailyReport()">Load Report</button>
+                    </div>
+                    <div id="dailyReportContent"></div>
+                </div>
+                
+                <!-- Weekly Summary Tab -->
+                <div id="weekly-tab" class="tab-content">
+                    <div class="date-range-selector">
+                        <label>Week Starting:</label>
+                        <input type="date" id="weeklyDate">
+                        <button class="btn" onclick="loadWeeklyReport()">Load Report</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                    <div id="weeklyReportContent"></div>
+                </div>
+                
+                <!-- Monthly Summary Tab -->
+                <div id="monthly-tab" class="tab-content">
+                    <div class="date-range-selector">
+                        <label>Month:</label>
+                        <select id="monthSelect"></select>
+                        <select id="yearSelect"></select>
+                        <button class="btn" onclick="loadMonthlyReport()">Load Report</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="monthlyChart"></canvas>
+                    </div>
+                    <div id="monthlyReportContent"></div>
+                </div>
+                
+                <!-- Custom Range Tab -->
+                <div id="custom-tab" class="tab-content">
+                    <div class="date-range-selector">
+                        <label>From:</label>
+                        <input type="date" id="customStartDate">
+                        <label>To:</label>
+                        <input type="date" id="customEndDate">
+                        <button class="btn" onclick="loadCustomReport()">Load Report</button>
+                    </div>
+                    <div id="customReportContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let subjectChart, weeklyChart, monthlyChart;
+        
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert ${type}`;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 5000);
+        }
+        
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                const formData = new FormData();
+                formData.append('action', 'logout');
+                await fetch('auth.php', { method: 'POST', body: formData });
+                window.location.href = 'login.php';
+            }
+        }
+        
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            document.querySelector(`button[onclick="switchTab('${tab}')"]`).classList.add('active');
+            document.getElementById(`${tab}-tab`).classList.add('active');
+        }
+        
+        // Load Overview
+        async function loadOverview() {
+            try {
+                const response = await fetch('attendance.php?action=subject_summary');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const subjects = data.summary;
+                    
+                    // Create chart
+                    const ctx = document.getElementById('subjectChart').getContext('2d');
+                    
+                    if (subjectChart) {
+                        subjectChart.destroy();
+                    }
+                    
+                    subjectChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: subjects.map(s => s.subject_name),
+                            datasets: [{
+                                label: 'Attendance %',
+                                data: subjects.map(s => s.percentage || 0),
+                                backgroundColor: subjects.map(s => {
+                                    const p = s.percentage || 0;
+                                    return p >= 75 ? '#48bb78' : p >= 65 ? '#ed8936' : '#f56565';
+                                }),
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            },
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Create table
+                    let tableHtml = `
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Total Classes</th>
+                                    <th>Attended</th>
+                                    <th>Missed</th>
+                                    <th>Percentage</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                    `;
+                    
+                    subjects.forEach(subject => {
+                        const percentage = subject.percentage || 0;
+                        let statusClass = percentage >= 75 ? 'good' : percentage >= 65 ? 'warning' : 'critical';
+                        let statusText = percentage >= 75 ? 'Good' : percentage >= 65 ? 'Needs Attention' : 'Critical';
+                        
+                        tableHtml += `
+                            <tr>
+                                <td><strong>${subject.subject_name}</strong><br><small>${subject.subject_code || '-'}</small></td>
+                                <td>${subject.total_classes || 0}</td>
+                                <td>${subject.classes_attended || 0}</td>
+                                <td>${subject.classes_missed || 0}</td>
+                                <td><span class="percentage ${statusClass}">${percentage}%</span></td>
+                                <td><span class="status ${statusClass}">${statusText}</span></td>
+                            </tr>
+                        `;
+                    });
+                    
+                    tableHtml += '</tbody></table>';
+                    document.getElementById('subjectReportTable').innerHTML = tableHtml;
+                }
+            } catch (error) {
+                showAlert('Error loading overview', 'error');
+            }
+        }
+        
+        // Load Daily Report
+        async function loadDailyReport() {
+            const date = document.getElementById('dailyDate').value;
+            
+            if (!date) {
+                showAlert('Please select a date', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`attendance.php?action=get_by_date&date=${date}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const records = data.records;
+                    const container = document.getElementById('dailyReportContent');
+                    
+                    if (records.length === 0) {
+                        container.innerHTML = '<div class="report-card"><p style="text-align: center; color: #999;">No attendance records for this date</p></div>';
+                        return;
+                    }
+                    
+                    const attended = records.filter(r => r.attended).length;
+                    const total = records.length;
+                    const percentage = ((attended / total) * 100).toFixed(2);
+                    
+                    let html = `
+                        <div class="report-card">
+                            <h3>Summary for ${new Date(date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</h3>
+                            <p>Classes Attended: <strong>${attended}/${total}</strong> (${percentage}%)</p>
+                        </div>
+                        <div class="report-card">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Period</th>
+                                        <th>Subject</th>
+                                        <th>Status</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    records.forEach(record => {
+                        html += `
+                            <tr>
+                                <td>Period ${record.period_number || '-'}</td>
+                                <td><strong>${record.subject_name}</strong></td>
+                                <td>
+                                    ${record.attended ? 
+                                        '<span style="color: #48bb78;">✅ Present</span>' : 
+                                        '<span style="color: #f56565;">❌ Absent</span>'}
+                                </td>
+                                <td>${record.notes || '-'}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                }
+            } catch (error) {
+                showAlert('Error loading daily report', 'error');
+            }
+        }
+        
+        // Load Weekly Report
+        async function loadWeeklyReport() {
+            const startDate = document.getElementById('weeklyDate').value;
+            
+            if (!startDate) {
+                showAlert('Please select a start date', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`attendance.php?action=weekly&start_date=${startDate}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const summary = data.summary;
+                    
+                    if (summary.length === 0) {
+                        document.getElementById('weeklyReportContent').innerHTML = 
+                            '<div class="report-card"><p style="text-align: center; color: #999;">No attendance records for this week</p></div>';
+                        return;
+                    }
+                    
+                    // Create chart
+                    const ctx = document.getElementById('weeklyChart').getContext('2d');
+                    
+                    if (weeklyChart) {
+                        weeklyChart.destroy();
+                    }
+                    
+                    weeklyChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: summary.map(s => new Date(s.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })),
+                            datasets: [{
+                                label: 'Daily Attendance %',
+                                data: summary.map(s => s.percentage || 0),
+                                borderColor: '#667eea',
+                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                tension: 0.4,
+                                fill: true
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Create summary table
+                    let html = '<div class="report-card"><table class="table"><thead><tr><th>Date</th><th>Total Classes</th><th>Attended</th><th>Percentage</th></tr></thead><tbody>';
+                    
+                    summary.forEach(day => {
+                        html += `
+                            <tr>
+                                <td>${new Date(day.date).toLocaleDateString()}</td>
+                                <td>${day.total_classes}</td>
+                                <td>${day.attended}</td>
+                                <td><span class="percentage ${day.percentage >= 75 ? 'good' : 'warning'}">${day.percentage}%</span></td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    document.getElementById('weeklyReportContent').innerHTML = html;
+                }
+            } catch (error) {
+                showAlert('Error loading weekly report', 'error');
+            }
+        }
+        
+        // Load Monthly Report
+        async function loadMonthlyReport() {
+            const month = document.getElementById('monthSelect').value;
+            const year = document.getElementById('yearSelect').value;
+            
+            try {
+                const response = await fetch(`attendance.php?action=monthly&year=${year}&month=${month}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const summary = data.summary;
+                    
+                    if (summary.length === 0) {
+                        document.getElementById('monthlyReportContent').innerHTML = 
+                            '<div class="report-card"><p style="text-align: center; color: #999;">No attendance records for this month</p></div>';
+                        return;
+                    }
+                    
+                    // Create chart
+                    const ctx = document.getElementById('monthlyChart').getContext('2d');
+                    
+                    if (monthlyChart) {
+                        monthlyChart.destroy();
+                    }
+                    
+                    monthlyChart = new Chart(ctx, {
+                        type: 'bar',
+                        data: {
+                            labels: summary.map(s => `Day ${s.day}`),
+                            datasets: [{
+                                label: 'Attendance %',
+                                data: summary.map(s => s.percentage || 0),
+                                backgroundColor: '#667eea'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100
+                                }
+                            }
+                        }
+                    });
+                    
+                    // Calculate monthly average
+                    const totalClasses = summary.reduce((sum, day) => sum + parseInt(day.total_classes), 0);
+                    const totalAttended = summary.reduce((sum, day) => sum + parseInt(day.attended), 0);
+                    const avgPercentage = ((totalAttended / totalClasses) * 100).toFixed(2);
+                    
+                    let html = `
+                        <div class="report-card">
+                            <h3>Monthly Summary</h3>
+                            <p>Total Classes: <strong>${totalClasses}</strong></p>
+                            <p>Classes Attended: <strong>${totalAttended}</strong></p>
+                            <p>Average Attendance: <strong>${avgPercentage}%</strong></p>
+                        </div>
+                    `;
+                    
+                    document.getElementById('monthlyReportContent').innerHTML = html;
+                }
+            } catch (error) {
+                showAlert('Error loading monthly report', 'error');
+            }
+        }
+        
+        // Load Custom Range Report
+        async function loadCustomReport() {
+            const startDate = document.getElementById('customStartDate').value;
+            const endDate = document.getElementById('customEndDate').value;
+            
+            if (!startDate || !endDate) {
+                showAlert('Please select both start and end dates', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`attendance.php?action=range&start_date=${startDate}&end_date=${endDate}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const records = data.records;
+                    const container = document.getElementById('customReportContent');
+                    
+                    if (records.length === 0) {
+                        container.innerHTML = '<div class="report-card"><p style="text-align: center; color: #999;">No attendance records for this period</p></div>';
+                        return;
+                    }
+                    
+                    const attended = records.filter(r => r.attended).length;
+                    const total = records.length;
+                    const percentage = ((attended / total) * 100).toFixed(2);
+                    
+                    let html = `
+                        <div class="report-card">
+                            <h3>Summary (${new Date(startDate).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()})</h3>
+                            <p>Total Classes: <strong>${total}</strong></p>
+                            <p>Classes Attended: <strong>${attended}</strong></p>
+                            <p>Attendance: <strong>${percentage}%</strong></p>
+                        </div>
+                        <div class="report-card">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Subject</th>
+                                        <th>Period</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    records.forEach(record => {
+                        html += `
+                            <tr>
+                                <td>${new Date(record.date).toLocaleDateString()}</td>
+                                <td>${record.subject_name}</td>
+                                <td>${record.period_number || '-'}</td>
+                                <td>
+                                    ${record.attended ? 
+                                        '<span style="color: #48bb78;">✅ Present</span>' : 
+                                        '<span style="color: #f56565;">❌ Absent</span>'}
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                }
+            } catch (error) {
+                showAlert('Error loading custom report', 'error');
+            }
+        }
+        
+        // Initialize date inputs
+        document.getElementById('dailyDate').valueAsDate = new Date();
+        
+        // Set week start to Monday of current week
+        const today = new Date();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - today.getDay() + 1);
+        document.getElementById('weeklyDate').valueAsDate = monday;
+        
+        // Populate month and year selectors
+        const monthSelect = document.getElementById('monthSelect');
+        const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        months.forEach((month, index) => {
+            monthSelect.innerHTML += `<option value="${index + 1}" ${index === today.getMonth() ? 'selected' : ''}>${month}</option>`;
+        });
+        
+        const yearSelect = document.getElementById('yearSelect');
+        const currentYear = today.getFullYear();
+        for (let year = currentYear - 2; year <= currentYear + 1; year++) {
+            yearSelect.innerHTML += `<option value="${year}" ${year === currentYear ? 'selected' : ''}>${year}</option>`;
+        }
+        
+        // Set custom date range to last 30 days
+        const last30Days = new Date();
+        last30Days.setDate(today.getDate() - 30);
+        document.getElementById('customStartDate').valueAsDate = last30Days;
+        document.getElementById('customEndDate').valueAsDate = today;
+        
+        // Load overview on page load
+        loadOverview();
+    </script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Create mobile menu toggle button if it doesn't exist
+    if (!document.querySelector('.menu-toggle')) {
+        const menuToggle = document.createElement('button');
+        menuToggle.className = 'menu-toggle';
+        menuToggle.innerHTML = '☰';
+        menuToggle.setAttribute('aria-label', 'Toggle menu');
+        document.body.prepend(menuToggle);
+        
+        // Create sidebar overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'sidebar-overlay';
+        document.body.prepend(overlay);
+        
+        const sidebar = document.querySelector('.sidebar');
+        
+        // Toggle menu on button click
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+        
+        // Close menu when overlay is clicked
+        overlay.addEventListener('click', function() {
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+        
+        // Close menu when a nav link is clicked (mobile only)
+        if (window.innerWidth <= 768) {
+            const navLinks = sidebar.querySelectorAll('nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            });
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+});
+</script>
+</body>
+</html> 

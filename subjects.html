@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subjects - Smart Attendance Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <img style="width:200px;height:70px" src="logo1.png" alt="AttendEase Logo" />
+        </div>
+        <nav>
+            <a href="dashboard.php">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="subjects.html" class="active">
+                <span>📖</span> Subjects
+            </a>
+            <a href="timetable.html">
+                <span>📅</span> Timetable
+            </a>
+            <a href="mark-attendance.html">
+                <span>✅</span> Mark Attendance
+            </a>
+            <a href="reports.html">
+                <span>📈</span> Reports
+            </a>
+             <a href="semester.html">
+                <span>🔄</span> Semester
+             </a>
+            <a href="#" onclick="logout()">
+                <span>🚪</span> Logout
+            </a>
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <header>
+            <h1>Manage Subjects</h1>
+            <button class="btn" onclick="openAddModal()">+ Add Subject</button>
+        </header>
+        
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h2>Your Subjects</h2>
+            </div>
+            <div class="card-body">
+                <div id="subjectsList">
+                    <p style="text-align: center; color: #999;">Loading subjects...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add/Edit Subject Modal -->
+    <div id="subjectModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Subject</h2>
+                <span class="close-modal" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="subjectForm">
+                <input type="hidden" id="subjectId">
+                <div class="form-group">
+                    <label for="subjectName">Subject Name *</label>
+                    <input type="text" id="subjectName" required placeholder="e.g., Database Management Systems">
+                </div>
+                <div class="form-group">
+                    <label for="subjectCode">Subject Code (Optional)</label>
+                    <input type="text" id="subjectCode" placeholder="e.g., CS301">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-success">Save Subject</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert ${type}`;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 5000);
+        }
+        
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                const formData = new FormData();
+                formData.append('action', 'logout');
+                await fetch('auth.php', { method: 'POST', body: formData });
+                window.location.href = 'login.php';
+            }
+        }
+        
+        async function loadSubjects() {
+            try {
+                const response = await fetch('subjects.php?action=get_all');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const subjects = data.subjects;
+                    const container = document.getElementById('subjectsList');
+                    
+                    if (subjects.length === 0) {
+                        container.innerHTML = '<p style="text-align: center; color: #999;">No subjects added yet. Click "Add Subject" to get started.</p>';
+                        return;
+                    }
+                    
+                    let html = '<table class="table"><thead><tr><th>Subject Name</th><th>Subject Code</th><th>Actions</th></tr></thead><tbody>';
+                    
+                    subjects.forEach(subject => {
+                        html += `
+                            <tr>
+                                <td><strong>${subject.subject_name}</strong></td>
+                                <td>${subject.subject_code || '-'}</td>
+                                <td>
+                                    <button class="btn btn-secondary" style="margin-right: 10px;" onclick="editSubject(${subject.subject_id}, '${escapeHtml(subject.subject_name)}', '${escapeHtml(subject.subject_code || '')}')">Edit</button>
+                                    <button class="btn btn-danger" onclick="deleteSubject(${subject.subject_id}, '${escapeHtml(subject.subject_name)}')">Delete</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                }
+            } catch (error) {
+                showAlert('Error loading subjects', 'error');
+            }
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add Subject';
+            document.getElementById('subjectForm').reset();
+            document.getElementById('subjectId').value = '';
+            document.getElementById('subjectModal').classList.add('active');
+        }
+        
+        function editSubject(id, name, code) {
+            document.getElementById('modalTitle').textContent = 'Edit Subject';
+            document.getElementById('subjectId').value = id;
+            document.getElementById('subjectName').value = name;
+            document.getElementById('subjectCode').value = code;
+            document.getElementById('subjectModal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('subjectModal').classList.remove('active');
+        }
+        
+        document.getElementById('subjectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const subjectId = document.getElementById('subjectId').value;
+            const name = document.getElementById('subjectName').value;
+            const code = document.getElementById('subjectCode').value;
+            
+            const formData = new FormData();
+            formData.append('action', subjectId ? 'update' : 'add');
+            formData.append('name', name);
+            formData.append('code', code);
+            if (subjectId) {
+                formData.append('subject_id', subjectId);
+            }
+            
+            try {
+                const response = await fetch('subjects.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    closeModal();
+                    loadSubjects();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error saving subject', 'error');
+            }
+        });
+        
+        async function deleteSubject(id, name) {
+            if (!confirm(`Are you sure you want to delete "${name}"? This will also remove related timetable and attendance records.`)) {
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('subject_id', id);
+            
+            try {
+                const response = await fetch('subjects.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadSubjects();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error deleting subject', 'error');
+            }
+        }
+        
+        // Close modal on outside click
+        document.getElementById('subjectModal').addEventListener('click', (e) => {
+            if (e.target.id === 'subjectModal') {
+                closeModal();
+            }
+        });
+        
+        // Load subjects on page load
+        loadSubjects();
+    </script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Create mobile menu toggle button if it doesn't exist
+    if (!document.querySelector('.menu-toggle')) {
+        const menuToggle = document.createElement('button');
+        menuToggle.className = 'menu-toggle';
+        menuToggle.innerHTML = '☰';
+        menuToggle.setAttribute('aria-label', 'Toggle menu');
+        document.body.prepend(menuToggle);
+        
+        // Create sidebar overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'sidebar-overlay';
+        document.body.prepend(overlay);
+        
+        const sidebar = document.querySelector('.sidebar');
+        
+        // Toggle menu on button click
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+        
+        // Close menu when overlay is clicked
+        overlay.addEventListener('click', function() {
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+        
+        // Close menu when a nav link is clicked (mobile only)
+        if (window.innerWidth <= 768) {
+            const navLinks = sidebar.querySelectorAll('nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            });
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+});
+     
+
+</script>
+
+
+
+</body>
+</html>

@@ -1,0 +1,185 @@
+/* Smart Attendance Tracker - Fully Responsive Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary-color: #1a38bb;
+    --primary-hover: #3f4ab4;
+    --sidebar-bg: #eff0f3;
+    --text-primary: #00399c;
+    --text-secondary: #002a68;
+    --sidebar-width: 250px;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #ffffff;
+    min-height: 100vh;
+}
+
+/* Mobile Menu Toggle Button */
+.menu-toggle {
+    display: none;
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    z-index: 1002;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* Sidebar Overlay for Mobile */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 999;
+}
+
+.sidebar-overlay.active {
+    display: block;
+}
+
+/* Sidebar */
+.sidebar {
+    width: var(--sidebar-width);
+    background: var(--sidebar-bg);
+    color: rgb(244, 245, 248);
+    border-radius: 25px;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    box-shadow: rgba(50, 50, 93, 0.25) 0px 50px 100px -20px, 
+                rgba(0, 0, 0, 0.3) 0px 30px 60px -30px;
+    transition: transform 0.3s ease;
+    z-index: 1000;
+}
+
+/* Sidebar logo and nav */
+.sidebar .logo {
+    padding: 20px;
+    text-align: center;
+}
+.sidebar .logo img {
+    max-width: 100%;
+    height: auto;
+}
+.sidebar nav {
+    padding: 20px 0;
+}
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    padding: 15px 20px;
+    color: #000f98;
+    text-decoration: none;
+    transition: all 0.3s;
+    white-space: nowrap;
+}
+.sidebar nav a span {
+    margin-right: 10px;
+    font-size: 20px;
+    min-width: 20px;
+}
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: #021185;
+    color: white;
+    border-left: 5px solid #2d2e2f;
+}
+
+/* Main Content */
+.main-content {
+    margin-left: var(--sidebar-width);
+    padding: 30px;
+    width: calc(100% - var(--sidebar-width));
+    transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+/* HEADER FLEX FOR HAMBURGER AND WELCOME */
+.header-flex {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Use header-flex in your header section in HTML:
+<header>
+    <div class="header-flex">
+        <button class="menu-toggle" aria-label="Toggle menu">☰</button>
+        <h1>Welcome, ...</h1>
+    </div>
+    ...
+</header>
+*/
+
+/* Header styling (existing) */
+header {
+    margin-bottom: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+header h1 {
+    color: var(--text-primary);
+    font-size: clamp(24px, 5vw, 35px);
+}
+
+/* Align welcome with menu icon only in mobile */
+@media (max-width: 768px) {
+    .header-flex {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: flex-start;
+    }
+    .header-flex h1 {
+        font-size: 18px;
+        margin-left: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 600;
+    }
+    .menu-toggle {
+        display: inline-block !important;
+        margin-right: 8px;
+        position: static;
+    }
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+}
+.menu-toggle.hide {
+    display: none !important;
+}
+
+
+/* Rest of your responsive and component styles remain unchanged... */
+/* ... [keep all your other CSS below as-is] */
+
+.header-info {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+/* Alerts */
+.alert { ... }
+/* ... Rest of your styles remain unchanged ... */

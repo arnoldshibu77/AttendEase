@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timetable - Smart Attendance Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .timetable-grid {
+            overflow-x: auto;
+        }
+        .timetable-table {
+            width: 100%;
+            min-width: 800px;
+        }
+        .timetable-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px 10px;
+        }
+        .timetable-table td {
+            padding: 10px;
+            text-align: center;
+            vertical-align: middle;
+        }
+        .period-slot {
+            padding: 12px;
+            border-radius: 6px;
+            background: #f7fafc;
+            border: 2px dashed #e2e8f0;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .period-slot:hover {
+            background: #edf2f7;
+            border-color: #667eea;
+        }
+        .period-slot.filled {
+            background: #667eea;
+            color: white;
+            border: 2px solid #5568d3;
+        }
+        .period-slot.filled:hover {
+            background: #5568d3;
+        }
+        .slot-subject {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .slot-code {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .day-label {
+            font-weight: 600;
+            color: #2d3748;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <img style="width:200px;height:70px" src="logo1.png" alt="AttendEase Logo" />
+        </div>
+        <nav>
+            <a href="dashboard.php">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="subjects.html">
+                <span>📖</span> Subjects
+            </a>
+            <a href="timetable.html" class="active">
+                <span>📅</span> Timetable
+            </a>
+            <a href="mark-attendance.html">
+                <span>✅</span> Mark Attendance
+            </a>
+            <a href="reports.html">
+                <span>📈</span> Reports
+            </a>
+             <a href="semester.html">
+                <span>🔄</span> Semester
+             </a>
+            <a href="#" onclick="logout()">
+                <span>🚪</span> Logout
+            </a>
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <header>
+            <h1>Timetable Setup</h1>
+            <div>
+                <button class="btn btn-secondary" onclick="showSaturdayModal()">Saturday Substitution</button>
+                <button class="btn btn-danger" onclick="clearTimetable()">Clear All</button>
+            </div>
+        </header>
+        
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h2>Weekly Timetable</h2>
+                <p style="color: #718096; font-size: 14px;">Click on any slot to assign a subject</p>
+            </div>
+            <div class="card-body">
+                <div class="timetable-grid">
+                    <table class="timetable-table">
+                        <thead>
+                            <tr>
+                                <th>Period</th>
+                                <th>Monday</th>
+                                <th>Tuesday</th>
+                                <th>Wednesday</th>
+                                <th>Thursday</th>
+                                <th>Friday</th>
+                                <th>Saturday</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timetableBody">
+                            <tr><td colspan="7" style="text-align: center;">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Slot Assignment Modal -->
+    <div id="slotModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Assign Subject</h2>
+                <span class="close-modal" onclick="closeSlotModal()">&times;</span>
+            </div>
+            <form id="slotForm">
+                <input type="hidden" id="slotDay">
+                <input type="hidden" id="slotPeriod">
+                <div class="form-group">
+                    <label>Day: <strong id="displayDay"></strong></label>
+                </div>
+                <div class="form-group">
+                    <label>Period: <strong id="displayPeriod"></strong></label>
+                </div>
+                <div class="form-group">
+                    <label for="slotSubject">Select Subject *</label>
+                    <select id="slotSubject" required>
+                        <option value="">Choose a subject...</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-success">Save</button>
+                    <button type="button" class="btn btn-danger" onclick="deleteSlot()">Remove</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeSlotModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Saturday Substitution Modal -->
+    <div id="saturdayModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Saturday Substitution</h2>
+                <span class="close-modal" onclick="closeSaturdayModal()">&times;</span>
+            </div>
+            <p style="margin-bottom: 20px; color: #718096;">Copy timetable from another day to Saturday</p>
+            <form id="saturdayForm">
+                <div class="form-group">
+                    <label for="copyFromDay">Copy from which day? *</label>
+                    <select id="copyFromDay" required>
+                        <option value="">Choose a day...</option>
+                        <option value="Monday">Monday</option>
+                        <option value="Tuesday">Tuesday</option>
+                        <option value="Wednesday">Wednesday</option>
+                        <option value="Thursday">Thursday</option>
+                        <option value="Friday">Friday</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-success">Copy to Saturday</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeSaturdayModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const periods = 6;
+        let subjects = [];
+        let timetable = {};
+        
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert ${type}`;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 5000);
+        }
+        
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                const formData = new FormData();
+                formData.append('action', 'logout');
+                await fetch('auth.php', { method: 'POST', body: formData });
+                window.location.href = 'login.php';
+            }
+        }
+        
+        async function loadSubjects() {
+            try {
+                const response = await fetch('subjects.php?action=get_all');
+                const data = await response.json();
+                
+                if (data.success) {
+                    subjects = data.subjects;
+                    const select = document.getElementById('slotSubject');
+                    select.innerHTML = '<option value="">Choose a subject...</option>' +
+                        subjects.map(s => `<option value="${s.subject_id}">${s.subject_name} ${s.subject_code ? '(' + s.subject_code + ')' : ''}</option>`).join('');
+                }
+            } catch (error) {
+                showAlert('Error loading subjects', 'error');
+            }
+        }
+        
+        async function loadTimetable() {
+            try {
+                const response = await fetch('timetable.php?action=get_all');
+                const data = await response.json();
+                
+                if (data.success) {
+                    timetable = data.timetable;
+                    renderTimetable();
+                }
+            } catch (error) {
+                showAlert('Error loading timetable', 'error');
+            }
+        }
+        
+        function renderTimetable() {
+            const tbody = document.getElementById('timetableBody');
+            let html = '';
+            
+            for (let period = 1; period <= periods; period++) {
+                html += `<tr><td class="day-label">Period ${period}</td>`;
+                
+                days.forEach(day => {
+                    const slot = timetable[day]?.find(s => s.period_number === period);
+                    
+                    if (slot) {
+                        html += `
+                            <td>
+                                <div class="period-slot filled" onclick="openSlotModal('${day}', ${period})">
+                                    <div class="slot-subject">${slot.subject_name}</div>
+                                    <div class="slot-code">${slot.subject_code || ''}</div>
+                                </div>
+                            </td>
+                        `;
+                    } else {
+                        html += `
+                            <td>
+                                <div class="period-slot" onclick="openSlotModal('${day}', ${period})">
+                                    <div style="color: #a0aec0;">+ Add Subject</div>
+                                </div>
+                            </td>
+                        `;
+                    }
+                });
+                
+                html += '</tr>';
+            }
+            
+            tbody.innerHTML = html;
+        }
+        
+        function openSlotModal(day, period) {
+            document.getElementById('slotDay').value = day;
+            document.getElementById('slotPeriod').value = period;
+            document.getElementById('displayDay').textContent = day;
+            document.getElementById('displayPeriod').textContent = period;
+            
+            const slot = timetable[day]?.find(s => s.period_number === period);
+            document.getElementById('slotSubject').value = slot ? slot.subject_id : '';
+            
+            document.getElementById('slotModal').classList.add('active');
+        }
+        
+        function closeSlotModal() {
+            document.getElementById('slotModal').classList.remove('active');
+        }
+        
+        function showSaturdayModal() {
+            document.getElementById('saturdayModal').classList.add('active');
+        }
+        
+        function closeSaturdayModal() {
+            document.getElementById('saturdayModal').classList.remove('active');
+        }
+        
+        document.getElementById('slotForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const day = document.getElementById('slotDay').value;
+            const period = document.getElementById('slotPeriod').value;
+            const subjectId = document.getElementById('slotSubject').value;
+            
+            const formData = new FormData();
+            formData.append('action', 'set_slot');
+            formData.append('day', day);
+            formData.append('period', period);
+            formData.append('subject_id', subjectId);
+            
+            try {
+                const response = await fetch('timetable.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    closeSlotModal();
+                    loadTimetable();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error saving timetable', 'error');
+            }
+        });
+        
+        async function deleteSlot() {
+            const day = document.getElementById('slotDay').value;
+            const period = document.getElementById('slotPeriod').value;
+            
+            if (!confirm('Remove this subject from the timetable?')) return;
+            
+            const formData = new FormData();
+            formData.append('action', 'delete_slot');
+            formData.append('day', day);
+            formData.append('period', period);
+            
+            try {
+                const response = await fetch('timetable.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    closeSlotModal();
+                    loadTimetable();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error deleting slot', 'error');
+            }
+        }
+        
+        document.getElementById('saturdayForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fromDay = document.getElementById('copyFromDay').value;
+            
+            const formData = new FormData();
+            formData.append('action', 'copy_day');
+            formData.append('from_day', fromDay);
+            formData.append('to_day', 'Saturday');
+            
+            try {
+                const response = await fetch('timetable.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    closeSaturdayModal();
+                    loadTimetable();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error copying timetable', 'error');
+            }
+        });
+        
+        async function clearTimetable() {
+            if (!confirm('Are you sure you want to clear the entire timetable? This cannot be undone.')) {
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('action', 'clear');
+            
+            try {
+                const response = await fetch('timetable.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadTimetable();
+                } else {
+                    showAlert(data.message, 'error');
+                }
+            } catch (error) {
+                showAlert('Error clearing timetable', 'error');
+            }
+        }
+        
+        // Close modals on outside click
+        document.getElementById('slotModal').addEventListener('click', (e) => {
+            if (e.target.id === 'slotModal') closeSlotModal();
+        });
+        
+        document.getElementById('saturdayModal').addEventListener('click', (e) => {
+            if (e.target.id === 'saturdayModal') closeSaturdayModal();
+        });
+        
+        // Initialize
+        loadSubjects();
+        loadTimetable();
+    </script>
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Create mobile menu toggle button if it doesn't exist
+    if (!document.querySelector('.menu-toggle')) {
+        const menuToggle = document.createElement('button');
+        menuToggle.className = 'menu-toggle';
+        menuToggle.innerHTML = '☰';
+        menuToggle.setAttribute('aria-label', 'Toggle menu');
+        document.body.prepend(menuToggle);
+        
+        // Create sidebar overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'sidebar-overlay';
+        document.body.prepend(overlay);
+        
+        const sidebar = document.querySelector('.sidebar');
+        
+        // Toggle menu on button click
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+        
+        // Close menu when overlay is clicked
+        overlay.addEventListener('click', function() {
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+        
+        // Close menu when a nav link is clicked (mobile only)
+        if (window.innerWidth <= 768) {
+            const navLinks = sidebar.querySelectorAll('nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            });
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+});
+</script>
+
+</body>
+</html>

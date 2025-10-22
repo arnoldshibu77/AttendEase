@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Smart Attendance Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .attendance-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+        }
+        
+        .attendance-card.holiday-mode {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        .attendance-info {
+            flex: 1;
+        }
+        
+        .attendance-info h3 {
+            color: #2d3748;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .attendance-info p {
+            color: #718096;
+            font-size: 14px;
+        }
+        
+        .attendance-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .attendance-btn {
+            padding: 10px 24px;
+            border: 2px solid;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-present {
+            background: #48bb78;
+            color: white;
+            border-color: #48bb78;
+        }
+        
+        .btn-present:hover {
+            background: #38a169;
+            border-color: #38a169;
+        }
+        
+        .btn-absent {
+            background: #f56565;
+            color: white;
+            border-color: #f56565;
+        }
+        
+        .btn-absent:hover {
+            background: #e53e3e;
+            border-color: #e53e3e;
+        }
+        
+        .btn-present.selected {
+            box-shadow: 0 0 0 3px rgba(72, 187, 120, 0.3);
+        }
+        
+        .btn-absent.selected {
+            box-shadow: 0 0 0 3px rgba(245, 101, 101, 0.3);
+        }
+        
+        .notes-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .date-selector {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .date-selector input {
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-present {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .status-absent {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .btn-mark-all {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-mark-all:hover {
+            background: #5568d3;
+        }
+        
+        .btn-holiday {
+            background: #f6ad55;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-holiday:hover {
+            background: #ed8936;
+        }
+        
+        .btn-holiday.active {
+            background: #dd6b20;
+            box-shadow: 0 0 0 3px rgba(246, 173, 85, 0.3);
+        }
+        
+        .swap-btn {
+            background: transparent;
+            color: #667eea;
+            border: 1px solid #667eea;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.3s;
+        }
+        
+        .swap-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .pending-dates-card {
+            background: #fff5f5;
+            border: 2px solid #feb2b2;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .pending-dates-card h3 {
+            color: #c53030;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .pending-dates-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .pending-date-badge {
+            background: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            color: #742a2a;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .pending-date-badge:hover {
+            background: #fed7d7;
+        }
+        
+        .holiday-banner {
+            background: linear-gradient(135deg, #f6ad55 0%, #ed8936 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h2 {
+            color: #2d3748;
+            margin: 0;
+        }
+        
+        .close-modal {
+            font-size: 28px;
+            font-weight: bold;
+            color: #999;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        
+        .close-modal:hover {
+            color: #333;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+        
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .btn-cancel {
+            background: #e2e8f0;
+            color: #4a5568;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .btn-confirm {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .original-subject {
+            color: #999;
+            font-size: 12px;
+            text-decoration: line-through;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="logo">
+           <img style="width:200px;height:70px" src="logo1.png" alt="AttendEase Logo" />
+        </div>
+        <nav>
+            <a href="dashboard.php">
+                <span>📊</span> Dashboard
+            </a>
+            <a href="subjects.html">
+                <span>📖</span> Subjects
+            </a>
+            <a href="timetable.html">
+                <span>📅</span> Timetable
+            </a>
+            <a href="mark-attendance.html" class="active">
+                <span>✅</span> Mark Attendance
+            </a>
+            <a href="reports.html">
+                <span>📈</span> Reports
+            </a>
+             <a href="semester.html">
+                <span>🔄</span> Semester
+             </a>
+            <a href="#" onclick="logout()">
+                <span>🚪</span> Logout
+            </a>
+        </nav>
+    </div>
+    
+    <div class="main-content">
+        <header>
+            <h1>Mark Attendance</h1>
+        </header>
+        
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <!-- Pending Dates Card -->
+        <div id="pendingDatesCard" style="display: none;" class="pending-dates-card">
+            <h3>⚠️ Pending Attendance</h3>
+            <p style="margin-bottom: 10px; color: #742a2a;">You have attendance pending for the following dates:</p>
+            <div id="pendingDatesList" class="pending-dates-list"></div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h2>Select Date</h2>
+            </div>
+            <div class="card-body">
+                <div class="date-selector">
+                    <label for="attendanceDate">Date:</label>
+                    <input type="date" id="attendanceDate">
+                    <button class="btn" onclick="loadClasses()">Load Classes</button>
+                </div>
+                <div id="dayInfo" style="color: #667eea; font-weight: 600; margin-top: 10px;"></div>
+            </div>
+        </div>
+        
+        <div id="holidayBanner" class="holiday-banner" style="display: none;">
+            🎉 This day is marked as a Holiday
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h2 id="classesHeader">Classes</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn-holiday" id="holidayBtn" onclick="toggleHoliday()" style="display: none;">
+                        🏖️ Mark as Holiday
+                    </button>
+                    <button class="btn btn-success" id="saveAllBtn" onclick="saveAllAttendance()" style="display: none;">Save All</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="quick-actions" id="quickActions" style="display: none;">
+                    <button class="btn-mark-all" onclick="markAllAs(1)">
+                        ✓ Mark All Present
+                    </button>
+                    <button class="btn-mark-all" onclick="markAllAs(0)" style="background: #f56565;">
+                        ✗ Mark All Absent
+                    </button>
+                </div>
+                
+                <div id="classesList">
+                    <p style="text-align: center; color: #999;">Select a date and click "Load Classes"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Swap Subject Modal -->
+    <div id="swapModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Swap Subject</h2>
+                <button class="close-modal" onclick="closeSwapModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Original Subject:</label>
+                    <p id="originalSubject" style="font-weight: 600; color: #667eea;"></p>
+                </div>
+                <div class="form-group">
+                    <label for="newSubject">Substitute Subject:</label>
+                    <select id="newSubject">
+                        <option value="">Select a subject...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="swapReason">Reason (optional):</label>
+                    <input type="text" id="swapReason" class="notes-input" placeholder="e.g., Teacher on leave, Substitution">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeSwapModal()">Cancel</button>
+                <button class="btn-confirm" onclick="confirmSwap()">Confirm Swap</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentClasses = [];
+        let attendanceData = {};
+        let allSubjects = [];
+        let currentSwapKey = null;
+        let isHoliday = false;
+        
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert ${type}`;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 5000);
+        }
+        
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                const formData = new FormData();
+                formData.append('action', 'logout');
+                await fetch('auth.php', { method: 'POST', body: formData });
+                window.location.href = 'login.php';
+            }
+        }
+        
+        // Load pending dates on page load
+        async function loadPendingDates() {
+            try {
+                const response = await fetch('attendance.php?action=get_pending_dates');
+                const data = await response.json();
+                
+                if (data.success && data.pending_dates && data.pending_dates.length > 0) {
+                    const card = document.getElementById('pendingDatesCard');
+                    const list = document.getElementById('pendingDatesList');
+                    
+                    list.innerHTML = data.pending_dates.map(date => 
+                        `<span class="pending-date-badge" onclick="jumpToDate('${date}')">${formatDate(date)}</span>`
+                    ).join('');
+                    
+                    card.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading pending dates:', error);
+            }
+        }
+        
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+        
+        function jumpToDate(date) {
+            document.getElementById('attendanceDate').value = date;
+            loadClasses();
+        }
+        
+        async function loadAllSubjects() {
+            try {
+                const response = await fetch('subjects.php?action=get_all');
+                const data = await response.json();
+                if (data.success) {
+                    allSubjects = data.subjects;
+                    console.log('Loaded subjects:', allSubjects);
+                }
+            } catch (error) {
+                console.error('Error loading subjects:', error);
+            }
+        }
+        
+        async function loadClasses() {
+            const date = document.getElementById('attendanceDate').value;
+            
+            if (!date) {
+                showAlert('Please select a date', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`attendance.php?action=get_classes&date=${date}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentClasses = data.classes;
+                    isHoliday = data.is_holiday || false;
+                    
+                    const dayInfo = document.getElementById('dayInfo');
+                    const container = document.getElementById('classesList');
+                    const holidayBanner = document.getElementById('holidayBanner');
+                    const holidayBtn = document.getElementById('holidayBtn');
+                    
+                    dayInfo.textContent = `Day: ${data.day}`;
+                    
+                    // Show/hide holiday banner
+                    if (isHoliday) {
+                        holidayBanner.style.display = 'block';
+                        holidayBtn.textContent = '📅 Remove Holiday';
+                        holidayBtn.classList.add('active');
+                    } else {
+                        holidayBanner.style.display = 'none';
+                        holidayBtn.textContent = '🏖️ Mark as Holiday';
+                        holidayBtn.classList.remove('active');
+                    }
+                    
+                    holidayBtn.style.display = 'block';
+                    
+                    if (currentClasses.length === 0 && !isHoliday) {
+                        container.innerHTML = '<p style="text-align: center; color: #999;">No classes scheduled for this day. Check your timetable.</p>';
+                        document.getElementById('saveAllBtn').style.display = 'none';
+                        document.getElementById('quickActions').style.display = 'none';
+                        return;
+                    }
+                    
+                    // Initialize attendance data
+                    attendanceData = {};
+                    currentClasses.forEach(cls => {
+                        const key = `${cls.subject_id}-${cls.period_number}`;
+                        attendanceData[key] = {
+                            subject_id: cls.subject_id,
+                            period_number: cls.period_number,
+                            attended: cls.attended !== null ? cls.attended : null,
+                            notes: cls.notes || '',
+                            swapped_subject_id: cls.swapped_subject_id || null,
+                            swap_reason: cls.swap_reason || ''
+                        };
+                    });
+                    
+                    renderClasses();
+                    document.getElementById('saveAllBtn').style.display = 'block';
+                    document.getElementById('quickActions').style.display = isHoliday ? 'none' : 'flex';
+                }
+            } catch (error) {
+                showAlert('Error loading classes', 'error');
+            }
+        }
+        
+        function renderClasses() {
+            const container = document.getElementById('classesList');
+            let html = '';
+            
+            currentClasses.forEach(cls => {
+                const key = `${cls.subject_id}-${cls.period_number}`;
+                const attendance = attendanceData[key];
+                const isPresentSelected = attendance.attended === 1;
+                const isAbsentSelected = attendance.attended === 0;
+                
+                let statusBadge = '';
+                if (isPresentSelected) {
+                    statusBadge = '<span class="status-badge status-present">✓ Present</span>';
+                } else if (isAbsentSelected) {
+                    statusBadge = '<span class="status-badge status-absent">✗ Absent</span>';
+                }
+                
+                let subjectDisplay = cls.subject_name;
+                let swapInfo = '';
+                if (attendance.swapped_subject_id) {
+                    const swappedSubject = allSubjects.find(s => s.subject_id == attendance.swapped_subject_id);
+                    if (swappedSubject) {
+                        swapInfo = `<span class="original-subject">${cls.subject_name}</span>`;
+                        subjectDisplay = swappedSubject.subject_name + ' (Substitution)';
+                    }
+                }
+                
+                html += `
+                    <div class="attendance-card ${isHoliday ? 'holiday-mode' : ''}">
+                        <div class="attendance-info">
+                            <h3>
+                                ${subjectDisplay} ${swapInfo} ${statusBadge}
+                                ${!isHoliday ? `<button class="swap-btn" onclick="openSwapModal('${key}')">🔄 Swap</button>` : ''}
+                            </h3>
+                            <p>Period ${cls.period_number} • ${cls.subject_code || 'No code'}</p>
+                            ${attendance.swap_reason ? `<p style="color: #667eea; font-size: 12px; margin-top: 5px;">Reason: ${attendance.swap_reason}</p>` : ''}
+                            <input 
+                                type="text" 
+                                class="notes-input" 
+                                placeholder="Add notes (optional)..."
+                                value="${attendance.notes}"
+                                onchange="updateNotes('${key}', this.value)"
+                                ${isHoliday ? 'disabled' : ''}
+                            >
+                        </div>
+                        <div class="attendance-actions">
+                            <button 
+                                class="attendance-btn btn-present ${isPresentSelected ? 'selected' : ''}" 
+                                onclick="markAttendance('${key}', 1)"
+                                ${isHoliday ? 'disabled' : ''}
+                            >
+                                ✓ Present
+                            </button>
+                            <button 
+                                class="attendance-btn btn-absent ${isAbsentSelected ? 'selected' : ''}" 
+                                onclick="markAttendance('${key}', 0)"
+                                ${isHoliday ? 'disabled' : ''}
+                            >
+                                ✗ Absent
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html || '<p style="text-align: center; color: #999;">No classes for this day.</p>';
+        }
+        
+        function markAttendance(key, attended) {
+            if (isHoliday) return;
+            attendanceData[key].attended = attended;
+            renderClasses();
+        }
+        
+        function updateNotes(key, notes) {
+            attendanceData[key].notes = notes;
+        }
+        
+        function markAllAs(attended) {
+            if (isHoliday) return;
+            
+            Object.keys(attendanceData).forEach(key => {
+                attendanceData[key].attended = attended;
+            });
+            renderClasses();
+            showAlert(`All classes marked as ${attended === 1 ? 'Present' : 'Absent'}`, 'success');
+        }
+        
+        function openSwapModal(key) {
+            if (isHoliday) return;
+            
+            currentSwapKey = key;
+            const cls = currentClasses.find(c => `${c.subject_id}-${c.period_number}` === key);
+            const attendance = attendanceData[key];
+            
+            if (!cls) {
+                showAlert('Error: Class not found', 'error');
+                return;
+            }
+            
+            document.getElementById('originalSubject').textContent = cls.subject_name;
+            
+            // Populate subject dropdown
+            const select = document.getElementById('newSubject');
+            
+            if (allSubjects.length === 0) {
+                select.innerHTML = '<option value="">No subjects available</option>';
+                showAlert('Please add subjects first', 'error');
+                return;
+            }
+            
+            let options = '<option value="">Select a subject...</option>';
+            
+            allSubjects.forEach(subject => {
+                // Don't show the current subject in the list
+                if (subject.subject_id != cls.subject_id) {
+                    const selected = attendance.swapped_subject_id == subject.subject_id ? 'selected' : '';
+                    const code = subject.subject_code ? ` (${subject.subject_code})` : '';
+                    options += `<option value="${subject.subject_id}" ${selected}>${subject.subject_name}${code}</option>`;
+                }
+            });
+            
+            select.innerHTML = options;
+            
+            document.getElementById('swapReason').value = attendance.swap_reason || '';
+            document.getElementById('swapModal').style.display = 'block';
+        }
+        
+        function closeSwapModal() {
+            document.getElementById('swapModal').style.display = 'none';
+            currentSwapKey = null;
+        }
+        
+        function confirmSwap() {
+            const newSubjectId = document.getElementById('newSubject').value;
+            const reason = document.getElementById('swapReason').value;
+            
+            if (!newSubjectId) {
+                showAlert('Please select a substitute subject', 'error');
+                return;
+            }
+            
+            if (currentSwapKey) {
+                attendanceData[currentSwapKey].swapped_subject_id = newSubjectId;
+                attendanceData[currentSwapKey].swap_reason = reason;
+                
+                // Update the class data for rendering
+                const cls = currentClasses.find(c => `${c.subject_id}-${c.period_number}` === currentSwapKey);
+                if (cls) {
+                    cls.swapped_subject_id = newSubjectId;
+                    cls.swap_reason = reason;
+                }
+                
+                renderClasses();
+                closeSwapModal();
+                showAlert('Subject swapped successfully! Remember to save.', 'success');
+            }
+        }
+        
+        async function toggleHoliday() {
+            const date = document.getElementById('attendanceDate').value;
+            
+            if (!date) {
+                showAlert('Please select a date', 'error');
+                return;
+            }
+            
+            const action = isHoliday ? 'remove_holiday' : 'mark_holiday';
+            const confirmMsg = isHoliday ? 
+                'Remove holiday status for this date?' : 
+                'Mark this date as a holiday? All attendance will be cleared.';
+            
+            if (!confirm(confirmMsg)) return;
+            
+            try {
+                const formData = new FormData();
+                formData.append('action', action);
+                formData.append('date', date);
+                
+                const response = await fetch('attendance.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'success');
+                    loadClasses();
+                    loadPendingDates();
+                } else {
+                    showAlert(data.message || 'Error updating holiday status', 'error');
+                }
+            } catch (error) {
+                showAlert('Error updating holiday status', 'error');
+            }
+        }
+        
+        async function saveAllAttendance() {
+            if (isHoliday) {
+                showAlert('Cannot save attendance on a holiday', 'error');
+                return;
+            }
+            
+            const date = document.getElementById('attendanceDate').value;
+            
+            // Check if all classes have been marked
+            const unmarked = Object.values(attendanceData).filter(a => a.attended === null);
+            if (unmarked.length > 0) {
+                if (!confirm(`${unmarked.length} class(es) not marked. Continue saving?`)) {
+                    return;
+                }
+            }
+            
+            const saveBtn = document.getElementById('saveAllBtn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+            
+            try {
+                let successCount = 0;
+                let errorCount = 0;
+                
+                for (const key in attendanceData) {
+                    const attendance = attendanceData[key];
+                    
+                    if (attendance.attended === null) continue;
+                    
+                    const formData = new FormData();
+                    formData.append('action', 'mark');
+                    formData.append('date', date);
+                    formData.append('subject_id', attendance.subject_id);
+                    formData.append('period_number', attendance.period_number);
+                    formData.append('attended', attendance.attended);
+                    formData.append('notes', attendance.notes);
+                    
+                    if (attendance.swapped_subject_id) {
+                        formData.append('swapped_subject_id', attendance.swapped_subject_id);
+                        formData.append('swap_reason', attendance.swap_reason);
+                    }
+                    
+                    const response = await fetch('attendance.php', {
+                        method: 'POST',
+                        body: formData
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        successCount++;
+                    } else {
+                        errorCount++;
+                    }
+                }
+                
+                if (errorCount === 0) {
+                    showAlert(`Attendance saved successfully! (${successCount} classes)`, 'success');
+                } else {
+                    showAlert(`Saved ${successCount} classes, ${errorCount} failed`, 'error');
+                }
+                
+                // Reload to show saved data
+                setTimeout(() => {
+                    loadClasses();
+                    loadPendingDates();
+                }, 1000);
+            } catch (error) {
+                showAlert('Error saving attendance', 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save All';
+            }
+        }
+        
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('swapModal');
+            if (event.target == modal) {
+                closeSwapModal();
+            }
+        }
+        
+        // Initialize
+        document.getElementById('attendanceDate').valueAsDate = new Date();
+        
+        // Load subjects first, then pending dates
+        loadAllSubjects().then(() => {
+            loadPendingDates();
+        });
+    </script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Create mobile menu toggle button if it doesn't exist
+    if (!document.querySelector('.menu-toggle')) {
+        const menuToggle = document.createElement('button');
+        menuToggle.className = 'menu-toggle';
+        menuToggle.innerHTML = '☰';
+        menuToggle.setAttribute('aria-label', 'Toggle menu');
+        document.body.prepend(menuToggle);
+        
+        // Create sidebar overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'sidebar-overlay';
+        document.body.prepend(overlay);
+        
+        const sidebar = document.querySelector('.sidebar');
+        
+        // Toggle menu on button click
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+            document.body.style.overflow = sidebar.classList.contains('active') ? 'hidden' : '';
+        });
+        
+        // Close menu when overlay is clicked
+        overlay.addEventListener('click', function() {
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+        
+        // Close menu when a nav link is clicked (mobile only)
+        if (window.innerWidth <= 768) {
+            const navLinks = sidebar.querySelectorAll('nav a');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                    document.body.style.overflow = '';
+                });
+            });
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+    }
+});
+</script>
+</body>
+</html>
